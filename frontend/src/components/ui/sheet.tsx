@@ -26,7 +26,7 @@ export function Sheet({ open, onClose, title, subtitle, actions, wide, children 
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-40">
-      <div className="absolute inset-0 bg-zinc-900/30" style={{ animation: "fade-in 120ms ease-out" }} onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-[#14181c]/40" style={{ animation: "fade-in 120ms ease-out" }} onClick={onClose} aria-hidden />
       <div
         ref={panel}
         role="dialog"
@@ -37,7 +37,7 @@ export function Sheet({ open, onClose, title, subtitle, actions, wide, children 
       >
         <header className="flex items-start justify-between gap-3 border-b border-line bg-surface px-5 py-3">
           <div className="min-w-0">
-            <h2 className="truncate text-[15px] font-semibold">{title}</h2>
+            <h2 className="display truncate text-xl font-semibold">{title}</h2>
             {subtitle ? <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">{subtitle}</div> : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">

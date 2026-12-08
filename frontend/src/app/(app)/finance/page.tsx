@@ -141,13 +141,13 @@ function Invoices() {
                 {(["subtotal", "tax", "total"] as const).map((k) => (
                   <div key={k} className="rounded-lg border border-line bg-surface px-3 py-2">
                     <p className="text-xs text-muted">{label(k)}</p>
-                    <p className={"num mt-0.5 font-semibold " + (k === "total" ? "text-base" : "text-[13px]")}>{money(x[k], x.currency)}</p>
+                    <p className={"num mt-0.5 font-semibold " + (k === "total" ? "text-base" : "text-[14px]")}>{money(x[k], x.currency)}</p>
                   </div>
                 ))}
               </div>
               {x.explanation ? (
                 <Section title="Explanation">
-                  <p className="text-[13px]">{x.explanation}</p>
+                  <p className="text-[14px]">{x.explanation}</p>
                 </Section>
               ) : null}
               <Section title={`Validation issues (${x.issues.length})`}>
@@ -162,7 +162,7 @@ function Invoices() {
                 <KeyValue data={Object.fromEntries(Object.entries(x.extracted ?? {}).filter(([k]) => k !== "line_items"))} />
               </Section>
               <Section title={`Line items (${x.line_items.length})`}>
-                {x.line_items.length === 0 ? <p className="text-[13px] text-muted">No line items were extracted.</p> : <div className="-m-4"><RowsTable rows={x.line_items} /></div>}
+                {x.line_items.length === 0 ? <p className="text-[14px] text-muted">No line items were extracted.</p> : <div className="-m-4"><RowsTable rows={x.line_items} /></div>}
               </Section>
               <Section title="Audit trail">
                 <TrailList items={x.audit_trail} />
@@ -237,7 +237,7 @@ function Payroll({ names }: { names: Names }) {
                   description={`Created ${dateTime(r.created_at)}${r.approved_at ? ` · approved ${dateTime(r.approved_at)}` : ""}${r.exported_at ? ` · exported ${dateTime(r.exported_at)}` : ""}`}
                   actions={
                     <>
-                      <span className="num mr-2 text-[13px] font-semibold">Total {money(r.total, r.items[0]?.currency)}</span>
+                      <span className="num mr-2 text-[14px] font-semibold">Total {money(r.total, r.items[0]?.currency)}</span>
                       <Button size="sm" busy={action.busy === `csv:${r.id}`} onClick={() => exportRun(r, "csv")}>
                         <Download /> Export CSV
                       </Button>
@@ -443,12 +443,12 @@ function Commissions({ names }: { names: Names }) {
               <ul>
                 {rows.map((r) => (
                   <li key={r.version} className="border-b border-line px-4 py-3 last:border-b-0">
-                    <p className="flex items-center gap-2 text-[13px]">
+                    <p className="flex items-center gap-2 text-[14px]">
                       <Badge tone="accent">{r.version}</Badge>
                       <span className="font-medium">{r.description}</span>
                     </p>
                     <p className="num mt-0.5 text-xs text-muted">Effective from {day(r.effective_from)}</p>
-                    <ul className="num mt-2 space-y-0.5 text-[13px]">
+                    <ul className="num mt-2 space-y-0.5 text-[14px]">
                       {r.tiers.map((t, i) => (
                         <li key={i} className="flex justify-between">
                           <span className="text-muted">{t.up_to === null ? "Above the last tier" : `Up to ${t.up_to}`}</span>

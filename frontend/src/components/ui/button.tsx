@@ -6,14 +6,14 @@ type Size = "sm" | "md";
 
 const variants: Record<Variant, string> = {
   primary: "bg-accent text-white hover:bg-accent-hover border border-transparent",
-  outline: "bg-surface text-ink-2 border border-line-strong hover:bg-zinc-50",
-  ghost: "bg-transparent text-ink-2 border border-transparent hover:bg-zinc-100",
+  outline: "bg-surface text-ink border border-line-strong hover:bg-sunken",
+  ghost: "bg-transparent text-ink-2 border border-transparent hover:bg-sunken",
   danger: "bg-surface text-red-700 border border-red-200 hover:bg-red-50",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-7 px-2.5 text-xs gap-1.5",
-  md: "h-8 px-3 text-[13px] gap-2",
+  sm: "h-8 px-3 text-[13px] gap-1.5",
+  md: "h-9 px-3.5 text-[14px] gap-2",
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -29,7 +29,7 @@ export function Button({ className, variant = "outline", size = "md", busy, disa
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5",
+        "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4",
         variants[variant],
         sizes[size],
         className,

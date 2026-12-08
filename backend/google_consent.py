@@ -21,6 +21,7 @@ ENV = Path(__file__).resolve().parent.parent / ".env"
 REDIRECT = "http://localhost:8765/callback"
 SCOPES = [
     "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/gmail.readonly",  # replies from candidates and leads (GMAIL_READ)
     "https://www.googleapis.com/auth/calendar",
     "https://www.googleapis.com/auth/spreadsheets",
 ]

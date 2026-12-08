@@ -43,7 +43,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", t.tone === "error" ? "bg-red-500" : "bg-emerald-500")} aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium text-ink">{t.title}</p>
+              <p className="text-[14px] font-medium text-ink">{t.title}</p>
               {t.description ? <p className="mt-0.5 break-words text-xs text-muted">{t.description}</p> : null}
             </div>
             <button type="button" onClick={() => dismiss(t.id)} aria-label="Dismiss" className="rounded p-0.5 text-muted hover:text-ink">

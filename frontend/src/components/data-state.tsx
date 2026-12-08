@@ -12,10 +12,10 @@ export function Notice({ tone = "info", icon, children, className }: { tone?: "i
   return (
     <div
       className={cn(
-        "flex items-start gap-2 rounded-md border px-3 py-2 text-[13px]",
+        "flex items-start gap-2 rounded-md border px-3 py-2 text-[14px]",
         tone === "error" && "border-red-200 bg-red-50 text-red-800",
         tone === "warn" && "border-amber-200 bg-amber-50 text-amber-900",
-        tone === "info" && "border-line bg-zinc-50 text-ink-2",
+        tone === "info" && "border-line bg-sunken text-ink-2",
         className,
       )}
     >
@@ -52,7 +52,7 @@ export function ErrorNotice({ error, onRetry }: { error: ApiError; onRetry?: () 
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="px-4 py-8 text-center text-[13px] text-muted">{children}</p>;
+  return <p className="px-4 py-8 text-center text-[14px] text-muted">{children}</p>;
 }
 
 export function Loading({ rows = 3 }: { rows?: number }) {
@@ -84,10 +84,10 @@ export function RefreshButton({ onClick, loading, label: text = "Refresh" }: { o
 
 export function PageHeader({ title, description, children }: { title: string; description?: string; children?: React.ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="mt-0.5 text-[13px] text-muted">{description}</p> : null}
+        <h1 className="display text-[28px] font-semibold leading-tight">{title}</h1>
+        {description ? <p className="mt-1 max-w-[70ch] text-[15px] text-muted">{description}</p> : null}
       </div>
       {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
     </div>

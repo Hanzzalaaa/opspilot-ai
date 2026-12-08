@@ -292,12 +292,12 @@ export default function RecruitmentPage() {
                       }
                     />
                     {tasks.length === 0 ? (
-                      <p className="px-4 py-3 text-[13px] text-muted">No onboarding tasks. Start date {day(e.start_date)}.</p>
+                      <p className="px-4 py-3 text-[14px] text-muted">No onboarding tasks. Start date {day(e.start_date)}.</p>
                     ) : (
                       <ul>
                         {tasks.map((t) => (
                           <li key={t.id} className="flex items-center gap-3 border-b border-line px-4 py-2 last:border-b-0">
-                            <span className="min-w-0 flex-1 truncate text-[13px]">{t.title}</span>
+                            <span className="min-w-0 flex-1 truncate text-[14px]">{t.title}</span>
                             <Badge tone="grey">{t.kind}</Badge>
                             <StatusBadge status={t.status} />
                             {t.status !== "done" ? (
@@ -358,9 +358,9 @@ export default function RecruitmentPage() {
               </Section>
               <Section title={`Offered slots (${x.offered_slots.length})`}>
                 {x.offered_slots.length === 0 ? (
-                  <p className="text-[13px] text-muted">No interview slots have been offered.</p>
+                  <p className="text-[14px] text-muted">No interview slots have been offered.</p>
                 ) : (
-                  <ul className="num flex flex-wrap gap-2 text-[13px]">
+                  <ul className="num flex flex-wrap gap-2 text-[14px]">
                     {x.offered_slots.map((s) => (
                       <li key={s} className="rounded border border-line px-2 py-1">
                         {dateTime(s)}
@@ -371,11 +371,11 @@ export default function RecruitmentPage() {
               </Section>
               <Section title={`Interviews (${x.interviews.length})`}>
                 {x.interviews.length === 0 ? (
-                  <p className="text-[13px] text-muted">No interview is scheduled.</p>
+                  <p className="text-[14px] text-muted">No interview is scheduled.</p>
                 ) : (
                   <ul className="space-y-2">
                     {x.interviews.map((i) => (
-                      <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-md border border-line px-3 py-2 text-[13px]">
+                      <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-md border border-line px-3 py-2 text-[14px]">
                         <span className="font-medium">{i.stage}</span>
                         <span className="num text-ink-2">
                           {dateTime(i.starts_at)} – {dateTime(i.ends_at).slice(-5)}

@@ -15,6 +15,7 @@ celery.conf.update(
     timezone="UTC",
     beat_schedule={
         "due-actions": {"task": "app.workers.tasks.due_actions", "schedule": 60.0},
+        "inbox": {"task": "app.workers.tasks.read_inbox", "schedule": 60.0},
         "crm-flush": {"task": "app.workers.tasks.crm_flush", "schedule": 120.0},
         "finance-reminders": {"task": "app.workers.tasks.finance_reminders", "schedule": 3600.0},
     },
@@ -85,3 +86,12 @@ def finance_reminders() -> int:
 
     with session() as db:
         return service.reminders(db)
+
+
+@celery.task(name="app.workers.tasks.read_inbox")
+def read_inbox() -> dict:
+    """Replies from candidates and leads, read from Gmail when GMAIL_READ is on."""
+    from app.modules import inbox
+
+    with session() as db:
+        return inbox.poll(db)

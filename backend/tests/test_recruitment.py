@@ -237,3 +237,30 @@ def test_strict_schema_keeps_fields_named_like_schema_keywords():
     job = schema["$defs"]["Employment"]
     assert job["required"] == ["company", "title", "start", "end", "summary"] and job["additionalProperties"] is False
     assert "title" not in schema and "default" not in str(strict_schema(NextAction))
+
+
+def test_a_reply_in_the_inbox_books_the_interview_once(client, auth, job_id, db, google, monkeypatch):
+    from app.config import get_settings
+    from app.integrations.google_api import own_words
+    from app.modules import inbox
+
+    cid = apply(client, job_id)["candidate_id"]
+    decide(client, auth, cid, "approve_interview", "recruiter")
+    s = get_settings()
+    assert inbox.poll(db) == {"enabled": False}  # off unless asked for
+
+    # The test inbox receives every outgoing email, so a reply from it stands for the address in the tag.
+    monkeypatch.setattr(s, "gmail_read", True)
+    monkeypatch.setattr(s, "email_test_to", "me@inbox.test")
+    reply = own_words("Option 2 works for me, I confirm.\n\nOn Mon, 7 Dec 2026 at 18:00, OpsPilot <me@inbox.test> wrote:\n> Option 1 ...")
+    assert reply == "Option 2 works for me, I confirm."
+    google.incoming = [
+        {"id": "m1", "from": "me@inbox.test", "subject": "[to ayesha.demo@example.com] Interview times", "body": "Option 1, Option 2, Option 3", "is_reply": False},  # our own copy
+        {"id": "m2", "from": "stranger@elsewhere.test", "subject": "Re: hello", "body": "Option 1 please", "is_reply": True},
+        {"id": "m3", "from": "me@inbox.test", "subject": "Re: [to ayesha.demo@example.com] Interview times", "body": reply, "is_reply": True},
+    ]
+    assert inbox.poll(db)["handled"] == 1
+    assert inbox.poll(db)["handled"] == 0  # the same message is never acted on twice
+    db.expire_all()
+    assert db.get(Candidate, cid).status == "interview_scheduled"
+    assert len(list(db.scalars(select(Interview).where(Interview.candidate_id == cid)))) == 1

@@ -12,7 +12,7 @@ os.environ.update(
     VOICE_TEST_NUMBER="+15550001111",
     TWILIO_FROM_NUMBER="+15550002222",
     SEED_PASSWORD="test-password",
-    EMAIL_TEST_TO="",
+    EMAIL_TEST_TO="", GMAIL_READ="false",
     QUIET_START_HOUR="0", QUIET_END_HOUR="0",  # no quiet hours unless a test sets them
     # Nothing is read from a developer's .env: the suite never sees a real key or secret.
     SERVICE_KEY="dev-service-key", JWT_SECRET="test-jwt-secret-that-is-long-enough-for-hs256", STREAM_SECRET="test-stream-secret",

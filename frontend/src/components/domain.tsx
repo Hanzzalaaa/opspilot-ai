@@ -24,9 +24,9 @@ function Sub({ title, children }: { title: string; children: React.ReactNode }) 
 }
 
 function Bullets({ items, none }: { items: unknown[] | undefined; none: string }) {
-  if (!items || items.length === 0) return <p className="text-[13px] text-muted">{none}</p>;
+  if (!items || items.length === 0) return <p className="text-[14px] text-muted">{none}</p>;
   return (
-    <ul className="list-disc space-y-1 pl-4 text-[13px]">
+    <ul className="list-disc space-y-1 pl-4 text-[14px]">
       {items.map((x, i) => (
         <li key={i} className="break-words">
           {typeof x === "string" ? x : JSON.stringify(x)}
@@ -38,10 +38,10 @@ function Bullets({ items, none }: { items: unknown[] | undefined; none: string }
 
 /** The AI's review of a résumé: each requirement, whether the résumé documents it, and the quoted evidence. */
 export function ReviewEvidence({ review }: { review: Review | null | undefined }) {
-  if (!review || Object.keys(review).length === 0) return <p className="text-[13px] text-muted">No review has been prepared yet.</p>;
+  if (!review || Object.keys(review).length === 0) return <p className="text-[14px] text-muted">No review has been prepared yet.</p>;
   return (
     <div className="space-y-4">
-      {review.summary ? <p className="text-[13px]">{review.summary}</p> : null}
+      {review.summary ? <p className="text-[14px]">{review.summary}</p> : null}
       <div className="overflow-hidden rounded-md border border-line">
         <Table>
           <thead>
@@ -87,7 +87,7 @@ export function ReviewEvidence({ review }: { review: Review | null | undefined }
 }
 
 export function ExtractedResume({ extracted }: { extracted: Json | null | undefined }) {
-  if (!extracted || Object.keys(extracted).length === 0) return <p className="text-[13px] text-muted">Nothing has been extracted yet.</p>;
+  if (!extracted || Object.keys(extracted).length === 0) return <p className="text-[14px] text-muted">Nothing has been extracted yet.</p>;
   const { skills, ...rest } = extracted as Json & { skills?: unknown[] };
   return (
     <div className="space-y-3">
@@ -100,11 +100,11 @@ export function ExtractedResume({ extracted }: { extracted: Json | null | undefi
 }
 
 export function IssueList({ issues }: { issues: Issue[] | null | undefined }) {
-  if (!issues || issues.length === 0) return <p className="text-[13px] text-muted">No validation issues.</p>;
+  if (!issues || issues.length === 0) return <p className="text-[14px] text-muted">No validation issues.</p>;
   return (
     <ul className="space-y-2">
       {issues.map((x, i) => (
-        <li key={i} className="rounded-md border border-line px-3 py-2 text-[13px]">
+        <li key={i} className="rounded-md border border-line px-3 py-2 text-[14px]">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={x.severity} />
             <span className="font-mono text-xs text-ink-2">{x.rule}</span>
@@ -122,7 +122,7 @@ export function IssueList({ issues }: { issues: Issue[] | null | undefined }) {
 }
 
 export function ConversationTimeline({ items }: { items: Conversation[] }) {
-  if (items.length === 0) return <p className="text-[13px] text-muted">No messages yet.</p>;
+  if (items.length === 0) return <p className="text-[14px] text-muted">No messages yet.</p>;
   return (
     <ol className="space-y-2">
       {items.map((c) => (
@@ -134,8 +134,8 @@ export function ConversationTimeline({ items }: { items: Conversation[] }) {
             {c.intent ? <Badge>{label(c.intent)}</Badge> : null}
             <span className="num ml-auto">{dateTime(c.at)}</span>
           </div>
-          {c.subject ? <p className="mt-1.5 text-[13px] font-medium">{c.subject}</p> : null}
-          {c.body ? <p className="mt-1 whitespace-pre-wrap break-words text-[13px] text-ink-2">{c.body}</p> : null}
+          {c.subject ? <p className="mt-1.5 text-[14px] font-medium">{c.subject}</p> : null}
+          {c.body ? <p className="mt-1 whitespace-pre-wrap break-words text-[14px] text-ink-2">{c.body}</p> : null}
         </li>
       ))}
     </ol>
@@ -144,15 +144,15 @@ export function ConversationTimeline({ items }: { items: Conversation[] }) {
 
 /** Research keeps what was verified apart from what was assumed. */
 export function ResearchView({ research }: { research: Research | null | undefined }) {
-  if (!research || Object.keys(research).length === 0) return <p className="text-[13px] text-muted">No research yet.</p>;
+  if (!research || Object.keys(research).length === 0) return <p className="text-[14px] text-muted">No research yet.</p>;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2 text-[14px]">
         <span className="font-medium">{research.company || "Unknown company"}</span>
         {research.industry ? <Badge>{research.industry}</Badge> : null}
         {research.research_status ? <StatusBadge status={research.research_status} text={`Research ${research.research_status}`} /> : null}
       </div>
-      {research.company_summary ? <p className="text-[13px] text-ink-2">{research.company_summary}</p> : null}
+      {research.company_summary ? <p className="text-[14px] text-ink-2">{research.company_summary}</p> : null}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
           <h4 className="mb-1.5 text-xs font-semibold text-emerald-900">Verified facts</h4>
@@ -168,7 +168,7 @@ export function ResearchView({ research }: { research: Research | null | undefin
       </Sub>
       <Sub title="Sources">
         {research.source_urls && research.source_urls.length > 0 ? (
-          <ul className="space-y-0.5 text-[13px]">
+          <ul className="space-y-0.5 text-[14px]">
             {research.source_urls.map((u) => (
               <li key={u}>
                 <a href={u} target="_blank" rel="noreferrer" className="break-all text-accent underline-offset-2 hover:underline">
@@ -178,7 +178,7 @@ export function ResearchView({ research }: { research: Research | null | undefin
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-muted">No source URLs.</p>
+          <p className="text-[14px] text-muted">No source URLs.</p>
         )}
       </Sub>
     </div>
@@ -186,11 +186,11 @@ export function ResearchView({ research }: { research: Research | null | undefin
 }
 
 export function TrailList({ items }: { items: Trail[] | undefined }) {
-  if (!items || items.length === 0) return <p className="text-[13px] text-muted">No audit entries.</p>;
+  if (!items || items.length === 0) return <p className="text-[14px] text-muted">No audit entries.</p>;
   return (
     <ol className="space-y-2">
       {items.map((t, i) => (
-        <li key={i} className="border-l-2 border-line pl-3 text-[13px]">
+        <li key={i} className="border-l-2 border-line pl-3 text-[14px]">
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="font-mono text-xs font-medium">{t.action}</span>
             <span className="text-xs text-muted">by {t.actor}</span>
@@ -245,10 +245,10 @@ export function AutonomySelect({ level, onChanged }: { level: number | undefined
 
 export function Metric({ name, value, hint }: { name: string; value: React.ReactNode; hint?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line py-1.5 text-[13px] last:border-b-0">
+    <div className="flex items-baseline justify-between gap-3 border-b border-line py-1.5 text-[14px] last:border-b-0">
       <span className="text-muted">
         {name}
-        {hint ? <span className="ml-1 text-[11px]">({hint})</span> : null}
+        {hint ? <span className="ml-1 text-[12px]">({hint})</span> : null}
       </span>
       <span className="num font-medium">{value}</span>
     </div>

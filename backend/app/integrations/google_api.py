@@ -2,6 +2,7 @@
 
 import base64
 import itertools
+import re
 import time
 from datetime import datetime
 from email.message import EmailMessage
@@ -15,6 +16,26 @@ from app.integrations.llm_api import with_backoff
 
 class GoogleError(Exception):
     pass
+
+
+def _plain_text(part: dict[str, Any]) -> str:
+    """The first text/plain body in a Gmail message payload."""
+    if part.get("mimeType") == "text/plain" and part.get("body", {}).get("data"):
+        return base64.urlsafe_b64decode(part["body"]["data"] + "==").decode("utf-8", "replace")
+    for child in part.get("parts") or []:
+        if text := _plain_text(child):
+            return text
+    return ""
+
+
+def own_words(body: str) -> str:
+    """A reply without the message it quotes: what the sender wrote themselves."""
+    kept: list[str] = []
+    for line in body.splitlines():
+        if line.lstrip().startswith(">") or re.match(r"^On .{5,200}wrote:\s*$", line.strip()):
+            break
+        kept.append(line)
+    return "\n".join(kept).strip()
 
 
 class Google:
@@ -59,6 +80,27 @@ class Google:
         raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
         out = self._call("POST", "https://gmail.googleapis.com/gmail/v1/users/me/messages/send", json={"raw": raw})
         return str(out.get("id", ""))
+
+    def inbox(self, query: str, skip: Any = None, limit: int = 20) -> list[dict[str, Any]]:
+        """Inbox messages matching a Gmail search. `skip(id)` saves fetching one that was already handled."""
+        url = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
+        found = self._call("GET", url, params={"q": query, "maxResults": limit}).get("messages") or []
+        out = []
+        for ref in found:
+            if skip and skip(ref["id"]):
+                continue
+            m = self._call("GET", f"{url}/{ref['id']}", params={"format": "full"})
+            head = {h["name"].lower(): h["value"] for h in m.get("payload", {}).get("headers", [])}
+            out.append(
+                {
+                    "id": ref["id"],
+                    "from": re.sub(r".*<|>.*", "", head.get("from", "")).strip().lower(),
+                    "subject": head.get("subject", ""),
+                    "body": own_words(_plain_text(m.get("payload", {})) or m.get("snippet", "")),
+                    "is_reply": "in-reply-to" in head,
+                }
+            )
+        return out
 
     def busy(self, start: datetime, end: datetime) -> list[tuple[datetime, datetime]]:
         cal = self.s.google_calendar_id
@@ -120,6 +162,7 @@ class FakeGoogle:
         self.sheets: list[dict[str, Any]] = []
         self.busy_spans: list[tuple[datetime, datetime]] = []
         self.fail_email = 0  # the next N sends raise, to test retries
+        self.incoming: list[dict[str, Any]] = []  # what a test puts in the inbox
         self._ids = itertools.count(1)
 
     def send_email(self, to: str, subject: str, body: str) -> str:
@@ -128,6 +171,9 @@ class FakeGoogle:
             raise GoogleError("gmail 503: backend error")
         self.sent.append({"to": to, "subject": subject, "body": body})
         return f"fake-msg-{next(self._ids)}"
+
+    def inbox(self, query: str, skip: Any = None, limit: int = 20) -> list[dict[str, Any]]:
+        return [m for m in self.incoming if not (skip and skip(m["id"]))][:limit]
 
     def busy(self, start: datetime, end: datetime) -> list[tuple[datetime, datetime]]:
         held = [(e["start"], e["end"]) for e in self.events.values() if not e.get("cancelled")]

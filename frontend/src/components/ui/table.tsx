@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
     <div className="w-full overflow-x-auto">
-      <table className={cn("w-full border-collapse text-left text-[13px]", className)} {...props} />
+      <table className={cn("w-full border-collapse text-left text-[14px]", className)} {...props} />
     </div>
   );
 }
@@ -12,14 +12,14 @@ export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTab
 export function Th({ className, right, ...props }: React.ThHTMLAttributes<HTMLTableCellElement> & { right?: boolean }) {
   return (
     <th
-      className={cn("whitespace-nowrap border-b border-line bg-zinc-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted", right && "text-right", className)}
+      className={cn("whitespace-nowrap border-b border-line px-4 py-2.5 text-[13px] font-medium text-muted", right && "text-right", className)}
       {...props}
     />
   );
 }
 
 export function Td({ className, right, ...props }: React.TdHTMLAttributes<HTMLTableCellElement> & { right?: boolean }) {
-  return <td className={cn("border-b border-line px-3 py-2 align-top", right && "num whitespace-nowrap text-right", className)} {...props} />;
+  return <td className={cn("border-b border-line px-4 py-3 align-top", right && "num whitespace-nowrap text-right", className)} {...props} />;
 }
 
 export function Tr({ className, onClick, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
@@ -34,7 +34,7 @@ export function Tr({ className, onClick, ...props }: React.HTMLAttributes<HTMLTa
             }
           : undefined
       }
-      className={cn("last:[&>td]:border-b-0", onClick && "cursor-pointer hover:bg-zinc-50", className)}
+      className={cn("last:[&>td]:border-b-0", onClick && "cursor-pointer hover:bg-sunken", className)}
       {...props}
     />
   );

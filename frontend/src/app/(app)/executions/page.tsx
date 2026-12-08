@@ -223,7 +223,7 @@ export default function ExecutionsPage() {
               </Section>
               <Section title={`Event timeline (${x.events.length})`}>
                 {x.events.length === 0 ? (
-                  <p className="text-[13px] text-muted">No steps recorded.</p>
+                  <p className="text-[14px] text-muted">No steps recorded.</p>
                 ) : (
                   <ol className="relative space-y-3 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-line">
                     {x.events.map((ev, i) => (
@@ -251,7 +251,7 @@ export default function ExecutionsPage() {
               </Section>
               <Section title={`LLM usage (${x.llm_usage.length})`}>
                 {x.llm_usage.length === 0 ? (
-                  <p className="text-[13px] text-muted">This run did not call a model.</p>
+                  <p className="text-[14px] text-muted">This run did not call a model.</p>
                 ) : (
                   <div className="-m-4">
                     <Table>

@@ -51,9 +51,9 @@ export function Value({ value, name = "" }: { value: unknown; name?: string }): 
 /** A tidy label/value view of any JSON object, so no payload is ever dumped raw. */
 export function KeyValue({ data, nested, hideEmpty, className }: { data: Record<string, unknown> | null | undefined; nested?: boolean; hideEmpty?: boolean; className?: string }) {
   const entries = Object.entries(data ?? {}).filter(([, v]) => !hideEmpty || !isEmpty(v));
-  if (entries.length === 0) return <span className="text-[13px] text-muted">{DASH}</span>;
+  if (entries.length === 0) return <span className="text-[14px] text-muted">{DASH}</span>;
   return (
-    <dl className={cn("grid grid-cols-[minmax(7rem,max-content)_1fr] gap-x-4 gap-y-1.5 text-[13px]", nested && "gap-y-1", className)}>
+    <dl className={cn("grid grid-cols-[minmax(7rem,max-content)_1fr] gap-x-4 gap-y-1.5 text-[14px]", nested && "gap-y-1", className)}>
       {entries.map(([k, v]) => (
         <React.Fragment key={k}>
           <dt className="text-muted">{label(k)}</dt>
@@ -85,7 +85,7 @@ export function Section({ title, aside, children, className }: { title: string; 
   return (
     <section className={cn("rounded-lg border border-line bg-surface", className)}>
       <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h3>
+        <h3 className="text-[13px] font-semibold text-ink">{title}</h3>
         {aside}
       </header>
       <div className="p-4">{children}</div>
@@ -94,7 +94,7 @@ export function Section({ title, aside, children, className }: { title: string; 
 }
 
 export function Chips({ items }: { items: unknown[] | null | undefined }) {
-  if (!items || items.length === 0) return <span className="text-[13px] text-muted">{DASH}</span>;
+  if (!items || items.length === 0) return <span className="text-[14px] text-muted">{DASH}</span>;
   return (
     <div className="flex flex-wrap gap-1">
       {items.map((s, i) => (

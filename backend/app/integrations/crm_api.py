@@ -133,6 +133,8 @@ class FakeCrm:
 
     def add_note(self, contact_id: str, text: str, at_ms: int) -> str:
         self._up()
+        if contact_id not in self.contacts:  # as the real one does for a contact that was deleted
+            raise CrmRejected(f"hubspot 400: {contact_id} is not a valid object")
         self.notes.append({"contact_id": contact_id, "text": text, "at_ms": at_ms})
         return f"note-{len(self.notes)}"
 

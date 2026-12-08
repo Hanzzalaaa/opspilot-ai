@@ -112,7 +112,7 @@ export default function KnowledgePage() {
                           {title ? <span className="font-medium text-ink-2">{String(title)}</span> : null}
                           {typeof score === "number" ? <Badge className="num ml-auto">score {score.toFixed(4)}</Badge> : null}
                         </div>
-                        {typeof passage === "string" ? <p className="whitespace-pre-wrap text-[13px]">{passage}</p> : null}
+                        {typeof passage === "string" ? <p className="whitespace-pre-wrap text-[14px]">{passage}</p> : null}
                         {Object.keys(rest).length > 0 ? <KeyValue data={rest} hideEmpty className="mt-2 text-xs" /> : null}
                       </li>
                     );

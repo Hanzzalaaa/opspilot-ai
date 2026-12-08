@@ -71,6 +71,7 @@ class Settings(BaseSettings):
     google_sender: str = "OpsPilot <opspilot@example.com>"
     # Development: every outgoing email goes to this address instead of the real recipient.
     email_test_to: str = ""
+    gmail_read: bool = False  # read replies from the inbox; needs the gmail.readonly scope on the refresh token
 
     # HubSpot
     hubspot_mode: str = "auto"

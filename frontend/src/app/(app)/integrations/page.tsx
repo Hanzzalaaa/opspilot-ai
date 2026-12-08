@@ -23,7 +23,7 @@ export default function IntegrationsPage() {
               <Card key={i.name} className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="truncate text-[13px] font-semibold">{NAMES[i.name] ?? i.name}</h2>
+                    <h2 className="truncate text-[14px] font-semibold">{NAMES[i.name] ?? i.name}</h2>
                     <p className="font-mono text-xs text-muted">{i.name}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -31,7 +31,7 @@ export default function IntegrationsPage() {
                     <StatusBadge status={i.status} />
                   </div>
                 </div>
-                <p className="mt-3 break-words text-[13px] text-ink-2">{i.detail || <span className="text-muted">No detail reported.</span>}</p>
+                <p className="mt-3 break-words text-[14px] text-ink-2">{i.detail || <span className="text-muted">No detail reported.</span>}</p>
               </Card>
             ))}
           </div>

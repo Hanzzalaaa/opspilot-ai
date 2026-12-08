@@ -471,10 +471,13 @@ def flush_crm(db: Session) -> dict[str, int]:
         lead = db.get(Lead, item.lead_id)
         try:
             if item.kind == "contact" or not lead.crm_id:
-                first, _, last = lead.name.partition(" ")
-                lead.crm_id = crm.upsert_contact(lead.email, {"firstname": first, "lastname": last, "company": lead.company, "jobtitle": lead.title, "phone": lead.phone or "", "hs_lead_status": _crm_status(lead.status)})
+                lead.crm_id = crm.upsert_contact(lead.email, _crm_contact(lead))
             if item.kind == "note":
-                crm.add_note(lead.crm_id, item.payload["text"], item.payload["at_ms"])
+                try:
+                    crm.add_note(lead.crm_id, item.payload["text"], item.payload["at_ms"])
+                except CrmRejected:  # the contact was deleted in the CRM since we last saw it: make it again, once
+                    lead.crm_id = crm.upsert_contact(lead.email, _crm_contact(lead))
+                    crm.add_note(lead.crm_id, item.payload["text"], item.payload["at_ms"])
             item.status = "synced"
             sent += 1
         except CrmRejected as e:  # this record is the problem, not the CRM: set it aside and go on
@@ -486,6 +489,11 @@ def flush_crm(db: Session) -> dict[str, int]:
             break
     db.commit()
     return {"synced": sent, "waiting": len(waiting) - sent}
+
+
+def _crm_contact(lead: Lead) -> dict[str, str]:
+    first, _, last = lead.name.partition(" ")
+    return {"firstname": first, "lastname": last, "company": lead.company, "jobtitle": lead.title, "phone": lead.phone or "", "hs_lead_status": _crm_status(lead.status)}
 
 
 def _crm_status(status: str) -> str:

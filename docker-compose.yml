@@ -24,13 +24,16 @@ services:
       test: [ "CMD-SHELL", "pg_isready -U opspilot" ]
       interval: 3s
       retries: 20
+    restart: unless-stopped  # come back after a reboot, like the services that depend on it
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped  # come back after a reboot, like the services that depend on it
 
   qdrant:
     image: qdrant/qdrant:latest
     volumes: [ "qdrant:/qdrant/storage" ]
+    restart: unless-stopped  # come back after a reboot, like the services that depend on it
 
   api:
     <<: *backend

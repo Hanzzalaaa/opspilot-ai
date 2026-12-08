@@ -14,12 +14,13 @@ import { useToast } from "@/components/ui/toast";
 import { api, getUser, query } from "@/lib/api";
 import { dateTime, label, money } from "@/lib/format";
 import type { Approval, Issue, Json, Research, Review } from "@/lib/types";
-import { useApi } from "@/lib/use-api";
+import { useApi, useLinked } from "@/lib/use-api";
+import { cn } from "@/lib/utils";
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">{title}</h3>
+      <h3 className="mb-1.5 text-[13px] font-semibold text-ink">{title}</h3>
       {children}
     </div>
   );
@@ -29,7 +30,7 @@ function Amount({ name, value, currency, strong }: { name: string; value: unknow
   return (
     <div className="rounded-md border border-line px-3 py-2">
       <p className="text-xs text-muted">{name}</p>
-      <p className={"num mt-0.5 " + (strong ? "text-[15px] font-semibold" : "text-[13px] font-medium")}>{money(value, currency)}</p>
+      <p className={"num mt-0.5 " + (strong ? "text-[17px] font-semibold" : "text-[14px] font-medium")}>{money(value, currency)}</p>
     </div>
   );
 }
@@ -59,21 +60,21 @@ function Payload({ approval }: { approval: Approval }) {
     const { email_subject, email_body, reason, next_action, ...other } = (action ?? {}) as Json;
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2 text-[14px]">
           {next_action ? <Badge tone="accent">{label(next_action)}</Badge> : null}
           {rest.replying ? <Badge>Reply to the lead</Badge> : <Badge tone="grey">First contact / follow-up</Badge>}
         </div>
         <Block title="Why the agent proposes this">
-          <p className="text-[13px]">{reason ? String(reason) : "No reason given."}</p>
+          <p className="text-[14px]">{reason ? String(reason) : "No reason given."}</p>
         </Block>
         {email_subject || email_body ? (
           <Block title="Drafted email">
             <div className="rounded-md border border-line bg-zinc-50/60">
-              <p className="border-b border-line px-3 py-2 text-[13px]">
+              <p className="border-b border-line px-3 py-2 text-[14px]">
                 <span className="text-muted">Subject </span>
                 <span className="font-medium">{String(email_subject ?? "")}</span>
               </p>
-              <p className="whitespace-pre-wrap break-words px-3 py-2 text-[13px] leading-5">{String(email_body ?? "")}</p>
+              <p className="whitespace-pre-wrap break-words px-3 py-2 text-[14px] leading-5">{String(email_body ?? "")}</p>
             </div>
           </Block>
         ) : null}
@@ -102,7 +103,7 @@ function Payload({ approval }: { approval: Approval }) {
         </div>
         {explanation ? (
           <Block title="Explanation">
-            <p className="text-[13px]">{String(explanation)}</p>
+            <p className="text-[14px]">{String(explanation)}</p>
           </Block>
         ) : null}
         <Block title="Validation issues">
@@ -146,7 +147,7 @@ function ApprovalCard({ approval, onDecided }: { approval: Approval; onDecided: 
   }
 
   return (
-    <Card>
+    <Card className="overflow-visible">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold">{approval.title}</h2>
@@ -168,7 +169,7 @@ function ApprovalCard({ approval, onDecided }: { approval: Approval; onDecided: 
       <div className="p-4">
         <Payload approval={approval} />
       </div>
-      <footer className="space-y-2 border-t border-line bg-zinc-50/60 px-4 py-3">
+      <footer className="sticky bottom-0 space-y-2 rounded-b-2xl border-t border-line bg-sunken px-4 py-3">
         {pending ? (
           <>
             {!mayDecide ? <p className="text-xs text-muted">Only a {label(approval.required_role).toLowerCase()} or an admin may decide this; the server will refuse other roles.</p> : null}
@@ -194,6 +195,8 @@ export default function ApprovalsPage() {
   const [status, setStatus] = React.useState<"pending" | "decided">("pending");
   const [module, setModule] = React.useState("");
   const q = useApi<Approval[]>(`/api/approvals${query({ status, module })}`);
+  const [picked, setPicked] = React.useState<string | null>(null);
+  useLinked("id", setPicked);
 
   return (
     <>
@@ -218,13 +221,38 @@ export default function ApprovalsPage() {
       />
 
       <Loaded q={q} empty={status === "pending" ? "Nothing is waiting for a decision." : "No decisions have been recorded yet."}>
-        {(list) => (
-          <div className="space-y-4">
-            {list.map((a) => (
-              <ApprovalCard key={a.id} approval={a} onDecided={q.refresh} />
-            ))}
-          </div>
-        )}
+        {(list) => {
+          // An inbox: the queue on the left, one decision at a time on the right.
+          const current = list.find((a) => a.id === picked) ?? list[0];
+          return (
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(260px,340px)_1fr]">
+              <Card className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+                <ul>
+                  {list.map((a) => {
+                    const on = a.id === current.id;
+                    return (
+                      <li key={a.id} className="border-b border-line last:border-b-0">
+                        <button
+                          type="button"
+                          aria-current={on ? "true" : undefined}
+                          onClick={() => setPicked(a.id)}
+                          className={cn("block w-full border-l-[3px] px-4 py-3 text-left transition-colors", on ? "border-wait bg-sunken" : "border-transparent hover:bg-sunken")}
+                        >
+                          <span className={cn("block text-[14px] leading-snug", on ? "font-semibold text-ink" : "font-medium text-ink-2")}>{a.title}</span>
+                          <span className="mt-1 block text-[13px] text-muted">
+                            {label(a.module)}, for the {label(a.required_role).toLowerCase()}
+                          </span>
+                          <span className="num block text-[12px] text-muted">{dateTime(a.created_at)}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
+              <ApprovalCard key={current.id} approval={current} onDecided={q.refresh} />
+            </div>
+          );
+        }}
       </Loaded>
     </>
   );

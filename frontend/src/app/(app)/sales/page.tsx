@@ -78,7 +78,7 @@ function CallCard({ call }: { call: Call }) {
         <span className="num">cost {usd(call.cost_usd)}</span>
         <span className="num ml-auto">{dateTime(call.started_at)}</span>
       </div>
-      <div className="space-y-3 p-3 text-[13px]">
+      <div className="space-y-3 p-3 text-[14px]">
         <div>
           <h4 className="mb-1 text-xs font-semibold text-ink-2">Summary</h4>
           <p className={call.summary ? "whitespace-pre-wrap" : "text-muted"}>{call.summary || "No summary yet."}</p>
@@ -460,11 +460,11 @@ export default function SalesPage() {
                     <NextAction action={x.next_action} />
                     {x.next_action.email_subject || x.next_action.email_body ? (
                       <div className="rounded-md border border-line bg-zinc-50/60">
-                        <p className="border-b border-line px-3 py-2 text-[13px]">
+                        <p className="border-b border-line px-3 py-2 text-[14px]">
                           <span className="text-muted">Subject </span>
                           <span className="font-medium">{String(x.next_action.email_subject ?? "")}</span>
                         </p>
-                        <p className="whitespace-pre-wrap px-3 py-2 text-[13px] leading-5">{String(x.next_action.email_body ?? "")}</p>
+                        <p className="whitespace-pre-wrap px-3 py-2 text-[14px] leading-5">{String(x.next_action.email_body ?? "")}</p>
                       </div>
                     ) : null}
                     <KeyValue
@@ -473,7 +473,7 @@ export default function SalesPage() {
                     />
                   </div>
                 ) : (
-                  <p className="text-[13px] text-muted">No action is planned. Use “Plan next action”.</p>
+                  <p className="text-[14px] text-muted">No action is planned. Use “Plan next action”.</p>
                 )}
               </Section>
 
@@ -492,16 +492,16 @@ export default function SalesPage() {
               </Section>
 
               <Section title="Simulate a reply from this lead">
-                {x.email ? <SimulateReply from={x.email} onDone={refreshLead} /> : <p className="text-[13px] text-muted">This lead has no email address to reply from.</p>}
+                {x.email ? <SimulateReply from={x.email} onDone={refreshLead} /> : <p className="text-[14px] text-muted">This lead has no email address to reply from.</p>}
               </Section>
 
               <Section title={`Meetings (${x.meetings.length})`}>
                 {x.meetings.length === 0 ? (
-                  <p className="text-[13px] text-muted">No meeting is booked.</p>
+                  <p className="text-[14px] text-muted">No meeting is booked.</p>
                 ) : (
                   <ul className="space-y-2">
                     {x.meetings.map((m) => (
-                      <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-md border border-line px-3 py-2 text-[13px]">
+                      <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-md border border-line px-3 py-2 text-[14px]">
                         <span className="num font-medium">
                           {dateTime(m.starts_at)} – {dateTime(m.ends_at).slice(-5)}
                         </span>
@@ -519,7 +519,7 @@ export default function SalesPage() {
 
               <Section title={`Calls (${x.calls.length})`}>
                 {x.calls.length === 0 ? (
-                  <p className="text-[13px] text-muted">No voice calls.</p>
+                  <p className="text-[14px] text-muted">No voice calls.</p>
                 ) : (
                   <ul className="space-y-3">
                     {x.calls.map((c) => (
@@ -531,11 +531,11 @@ export default function SalesPage() {
 
               <Section title={`Scheduled actions (${x.scheduled.length})`}>
                 {x.scheduled.length === 0 ? (
-                  <p className="text-[13px] text-muted">Nothing is scheduled for this lead.</p>
+                  <p className="text-[14px] text-muted">Nothing is scheduled for this lead.</p>
                 ) : (
                   <ul className="space-y-2">
                     {x.scheduled.map((s) => (
-                      <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-md border border-line px-3 py-2 text-[13px]">
+                      <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-md border border-line px-3 py-2 text-[14px]">
                         <span className="font-medium">{label(s.kind)}</span>
                         <span className="num text-ink-2">due {dateTime(s.due_at)}</span>
                         <StatusBadge status={s.status} />

@@ -36,13 +36,13 @@ export default function LoginPage() {
     <main className="grid min-h-screen place-items-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-5 flex items-center gap-2">
-          <span className="grid size-7 place-items-center rounded bg-accent text-xs font-bold text-white">OP</span>
-          <span className="text-[15px] font-semibold tracking-tight">OpsPilot AI</span>
+          <span className="grid size-9 place-items-center rounded-lg bg-rail text-[13px] font-bold text-wait">OP</span>
+          <span className="display text-xl font-semibold">OpsPilot</span>
         </div>
-        <form onSubmit={submit} className="space-y-4 rounded-lg border border-line bg-surface p-5">
+        <form onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-surface p-6">
           <div>
-            <h1 className="text-[15px] font-semibold">Sign in</h1>
-            <p className="mt-0.5 text-xs text-muted">Operations dashboard for recruitment, sales and finance.</p>
+            <h1 className="display text-2xl font-semibold">Sign in</h1>
+            <p className="mt-1 text-[14px] text-muted">Recruitment, sales and finance automations, with a person approving what matters.</p>
           </div>
           <Field label="Email">
             <Input type="email" autoComplete="username" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -56,7 +56,7 @@ export default function LoginPage() {
           </Button>
         </form>
         <p className="mt-3 text-xs leading-5 text-muted">
-          Demo users are <code className="rounded bg-zinc-100 px-1 font-mono text-[11px] text-ink-2">&lt;role&gt;@opspilot.example</code> — for example admin, recruiter,
+          Demo users are <code className="rounded bg-zinc-100 px-1 font-mono text-[12px] text-ink-2">&lt;role&gt;@opspilot.example</code> — for example admin, recruiter,
           hiring_manager, sales_manager, sdr, account_executive, finance_manager or hr_manager. What you can see depends on the role.
         </p>
       </div>

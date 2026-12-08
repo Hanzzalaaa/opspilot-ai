@@ -78,7 +78,7 @@ export function QuickForm({ fields, submit, onSubmit, columns = 2, className }: 
           const span = f.wide || f.type === "textarea" ? "col-span-full" : undefined;
           if (f.type === "checkbox")
             return (
-              <label key={f.name} className={cn("flex items-center gap-2 self-end pb-1.5 text-[13px] text-ink-2", span)}>
+              <label key={f.name} className={cn("flex items-center gap-2 self-end pb-1.5 text-[14px] text-ink-2", span)}>
                 <input type="checkbox" className="size-3.5 accent-(--color-accent)" checked={Boolean(values[f.name])} onChange={(e) => set(f.name, e.target.checked)} />
                 {f.label}
               </label>

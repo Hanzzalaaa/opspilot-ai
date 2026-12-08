@@ -10,6 +10,7 @@ from sqlalchemy import select
 from app import integrations
 from app.models import AuditLog, Call, Conversation, CrmSync, Lead, Meeting, ScheduledAction, WorkflowExecution
 from app.modules.sales import policy
+from app.modules.sales import service as sales_service
 from app.modules.voice import bridge as bridge_module
 from app.modules.voice import service as voice
 from tests.conftest import SERVICE, decide, pending
@@ -232,6 +233,22 @@ def test_a_record_the_crm_refuses_does_not_hold_up_the_rest(client, auth, db):
     failed = db.scalars(select(CrmSync).where(CrmSync.status == "failed")).all()
     assert failed and all("invalid" in f.error for f in failed)
     assert db.scalars(select(CrmSync).where(CrmSync.status == "pending")).all() == []
+
+
+def test_a_note_for_a_contact_deleted_in_the_crm_recreates_the_contact(client, auth, db):
+    level(client, auth, 3)
+    crm = integrations.crm()
+    lead = db.get(Lead, new_lead(client))
+    client.post("/api/sales/crm/flush", headers=SERVICE)
+    db.refresh(lead)
+    crm.contacts.pop(lead.crm_id)  # someone deleted it in the CRM
+    gone, before = lead.crm_id, len(crm.notes)
+    sales_service.queue_crm(db, lead, "note", "Called, no answer")
+    db.commit()
+    client.post("/api/sales/crm/flush", headers=SERVICE)
+    db.refresh(lead)
+    assert lead.crm_id != gone and crm.notes[before:] == [{"contact_id": lead.crm_id, "text": "Called, no answer", "at_ms": crm.notes[-1]["at_ms"]}]
+    assert db.scalars(select(CrmSync).where(CrmSync.status == "failed")).all() == []
 
 
 def test_meeting_slot_unavailable_offers_alternatives(client, auth, db, google):

@@ -60,7 +60,7 @@ export default function SettingsPage() {
               <CardBody className="grid grid-cols-4 gap-2">
                 {AUTONOMY_LEVELS.map((a) => (
                   <div key={a.level} className={cn("rounded-md border px-3 py-2", a.level === level ? "border-accent-line bg-accent-soft" : "border-line")}>
-                    <p className={cn("text-[13px] font-medium", a.level === level && "text-accent")}>
+                    <p className={cn("text-[14px] font-medium", a.level === level && "text-accent")}>
                       <span className="num">{a.level}</span> · {a.name}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">{a.description}</p>
