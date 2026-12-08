@@ -95,6 +95,39 @@ def test_5_voice_call_runs_on_the_authorised_test_number(client, auth, db):
     assert len(placed) == 1
 
 
+def test_browser_call_needs_consent_and_connects_once_to_the_agent(client, auth, db, monkeypatch):
+    import base64
+    import hashlib
+    import hmac
+
+    import jwt
+
+    from app.config import get_settings
+
+    no = new_lead(client, "b0", email="no@voice.example")
+    assert client.post(f"/api/voice/browser/{no}", headers=auth("sales_manager")).status_code == 403
+    lead_id = new_lead(client, "b1", email="yes@voice.example", consent_voice=True)  # no phone number is needed
+    assert client.post(f"/api/voice/browser/{lead_id}", headers=auth("recruiter")).status_code == 403
+    out = client.post(f"/api/voice/browser/{lead_id}", headers=auth("sales_manager")).json()
+    grants = jwt.decode(out["token"], "test-twilio-key-secret-long-enough-for-hs256", algorithms=["HS256"])["grants"]
+    assert grants["voice"] == {"outgoing": {"application_sid": "APtest"}}
+    assert integrations.phone().calls == []  # nothing is dialled
+
+    monkeypatch.setattr(get_settings(), "twilio_auth_token", "twilio-test-token")
+    form = {"CallSid": "CAbrowser1", "call": out["call_id"]}
+
+    def post(fields, sign=True):
+        data = "http://localhost:8000/api/voice/browser-twiml" + "".join(k + fields[k] for k in sorted(fields))
+        sig = base64.b64encode(hmac.new(b"twilio-test-token", data.encode(), hashlib.sha1).digest()).decode()
+        return client.post("/api/voice/browser-twiml", data=fields, headers={"X-Twilio-Signature": sig if sign else "wrong"})
+
+    assert post(form, sign=False).status_code == 403
+    first = post(form)
+    assert first.status_code == 200 and "/api/voice/stream" in first.text and out["call_id"] in first.text
+    assert "/api/voice/stream" not in post(form).text  # the same call cannot be opened twice
+    assert "/api/voice/stream" not in post({"CallSid": "CAother", "call": "call_unknown"}).text
+
+
 def test_6_reply_intent_is_identified(client, auth, db):
     level(client, auth, 3)
     lead_id = new_lead(client)

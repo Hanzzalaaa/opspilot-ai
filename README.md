@@ -70,7 +70,12 @@ make tunnel                                   # ngrok; put the https address in 
 docker compose exec api python -m app.modules.voice.check   # self-test against GPT-Live; rings nobody
 ```
 
-Then create a lead whose phone is the test number with voice consent, and press **Start voice call** on the lead
+**Without a phone.** Open a lead that has voice consent and press **Talk in browser** (sales manager): the
+same agent answers through the computer's microphone, and nothing is dialled. This needs `TWILIO_API_KEY_SID`,
+`TWILIO_API_KEY_SECRET` and `TWILIO_TWIML_APP_SID` (a Twilio TwiML app whose voice URL is
+`PUBLIC_URL/api/voice/browser-twiml`; change it there whenever the tunnel's address changes).
+
+**To a phone.** Create a lead whose phone is the test number with voice consent, and press **Start voice call** on the lead
 (sales manager). The transcript, tools used, summary and cost appear on the lead afterwards.
 
 ## A five-minute walk through
@@ -211,7 +216,8 @@ The first tests in each file are the PRD's acceptance criteria, in the PRD's ord
 | n8n: the recruitment and finance workflows | Imported, **not run**. Their approval step is the same generated pattern as the sales one |
 | n8n: the Gmail trigger and the scheduled branches | **Not run** (the Gmail trigger is disabled until a credential is attached) |
 | Dashboard | Builds and runs in Docker; every route answers. It was looked at in a browser against a backend on fakes, where sign-in was the only form used; the other forms are **not exercised in a browser** |
-| A real phone call through Twilio | **Not connected yet.** Four attempts to the verified test number: Twilio accepted each, one rang and ended unanswered, three failed at the carrier before ringing. The app recorded every attempt with its outcome. No conversation has been held on a real call |
+| A real spoken call with the agent, from the browser (Twilio browser calling → our stream → GPT-Live with `gpt-6-luna`) | **Done, one call:** 3 min 18 s. The agent asked about the need, looked up product facts, recorded "recruitment", read out three free times, confirmed the chosen one and booked it: a real Calendar event, a confirmation email, transcript, summary, tools used and cost ($0.23) on the lead, and notes in HubSpot. It also read the meeting link aloud, which it is now told not to do; that fix is **not yet heard on a call** |
+| A call to a real phone number through Twilio | **Not connected.** Four attempts to a Pakistani mobile: Twilio accepted each, one rang unanswered, three failed at the carrier before ringing. A US number was refused by Twilio as blocklisted. So ringing a phone and talking on it is **unproven**; the audio path after Twilio is the same one the browser call used |
 | Everything live at once (`python backend/smoke.py` with the real model, Gmail, Calendar and HubSpot) | 14 of 14 passed. Emails and invites went to the one `EMAIL_TEST_TO` address |
 | Gmail, Calendar, Sheets against the real services | A real email sent; free/busy read; an event created, seen as busy, and cancelled; a sheet created and filled |
 | HubSpot against the real service | Leads appeared as contacts with their lead status, and notes were attached. Contacts with a `.example` address (the synthetic data) are refused by HubSpot as invalid; they are marked failed and do not block the queue. Reading closed deals ran against the real service and returned none (the account has no closed-won deal), so the mapping of a real deal is **unproven** |

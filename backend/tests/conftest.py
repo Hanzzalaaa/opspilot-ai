@@ -16,7 +16,7 @@ os.environ.update(
     QUIET_START_HOUR="0", QUIET_END_HOUR="0",  # no quiet hours unless a test sets them
     # Nothing is read from a developer's .env: the suite never sees a real key or secret.
     SERVICE_KEY="dev-service-key", JWT_SECRET="test-jwt-secret-that-is-long-enough-for-hs256", STREAM_SECRET="test-stream-secret",
-    OPENAI_API_KEY="", GROQ_API_KEY="", TWILIO_ACCOUNT_SID="", TWILIO_AUTH_TOKEN="", HUBSPOT_TOKEN="",
+    OPENAI_API_KEY="", GROQ_API_KEY="", TWILIO_ACCOUNT_SID="", TWILIO_AUTH_TOKEN="", TWILIO_API_KEY_SID="SKtest", TWILIO_API_KEY_SECRET="test-twilio-key-secret-long-enough-for-hs256", TWILIO_TWIML_APP_SID="APtest", HUBSPOT_TOKEN="",
     GOOGLE_CLIENT_ID="", GOOGLE_CLIENT_SECRET="", GOOGLE_REFRESH_TOKEN="",
     PUBLIC_URL="http://localhost:8000", COMPANY_NAME="Opperate", TIMEZONE="Asia/Karachi",
 )

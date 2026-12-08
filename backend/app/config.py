@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
     twilio_from_number: str = ""
+    twilio_api_key_sid: str = ""  # browser calls: signs the short-lived token the dashboard uses
+    twilio_api_key_secret: str = ""
+    twilio_twiml_app_sid: str = ""  # the Twilio app whose voice address is PUBLIC_URL/api/voice/browser-twiml
     voice_test_number: str = ""  # the only number an outbound call may ring
 
     # Google (Gmail, Calendar, Sheets) through one OAuth refresh token

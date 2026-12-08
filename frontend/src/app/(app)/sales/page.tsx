@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Phone, Sparkles } from "lucide-react";
+import { Ban, Headset, Phone, PhoneOff, Sparkles } from "lucide-react";
 import { AutonomySelect, BlockedNotice, ConversationTimeline, ResearchView, SalesReportBody } from "@/components/domain";
 import { Loaded, Notice, PageHeader, RefreshButton } from "@/components/data-state";
 import { InlineJson, KeyValue, Section } from "@/components/key-value";
@@ -131,6 +131,9 @@ export default function SalesPage() {
   const [open, setOpen] = React.useState<string | null>(null);
   const [blocked, setBlocked] = React.useState<string[] | null>(null);
   const [imported, setImported] = React.useState<Json | null>(null);
+  // A browser call in progress: the Twilio call object, kept out of state because it is not serialisable.
+  const live = React.useRef<{ disconnect: () => void } | null>(null);
+  const [talking, setTalking] = React.useState<false | "connecting" | "live">(false);
 
   const leads = useApi<Lead[]>(`/api/sales/leads${query({ status })}`);
   const settings = useApi<{ autonomy_level: number }>("/api/sales/settings");
@@ -160,6 +163,44 @@ export default function SalesPage() {
       (e) => toast.error("Planning failed", e.status === 403 ? "Only a sales manager or SDR may ask for a plan." : e.message),
     );
     refreshLead();
+  }
+
+  // Talk to the agent from this page, as the lead would: the computer's microphone, no phone and no number.
+  async function talk(id: string) {
+    setBlocked(null);
+    await action.run(
+      "talk",
+      async () => {
+        const out = await api<{ call_id: string; token: string }>(`/api/voice/browser/${id}`, { method: "POST" });
+        const { Device } = await import("@twilio/voice-sdk");
+        const device = new Device(out.token, { logLevel: "error" });
+        const call = await device.connect({ params: { call: out.call_id } });
+        live.current = call;
+        setTalking("connecting"); // waiting for the microphone and for the agent's side to answer
+        call.on("accept", () => setTalking("live"));
+        const over = () => {
+          live.current = null;
+          setTalking(false);
+          device.destroy();
+          refreshLead();
+        };
+        call.on("disconnect", over);
+        call.on("cancel", over);
+        call.on("error", (e: { message?: string }) => {
+          toast.error("Browser call failed", e.message ?? "The call could not be connected.");
+          over();
+        });
+        toast.ok("Browser call started", "Allow the microphone if the browser asks, then speak.");
+      },
+      (e) => {
+        if (e.blockedBy.length > 0) setBlocked(e.blockedBy);
+        else toast.error("Browser call not started", e.status === 403 && e.message === "access denied" ? "Only a sales manager may start a call." : e.message);
+      },
+    );
+  }
+
+  function hangUp() {
+    live.current?.disconnect();
   }
 
   async function call(id: string) {
@@ -386,6 +427,15 @@ export default function SalesPage() {
                 <Button busy={action.busy === "call"} onClick={() => call(x.id)}>
                   <Phone /> Start voice call
                 </Button>
+                {talking ? (
+                  <Button variant="danger" onClick={hangUp}>
+                    <PhoneOff /> {talking === "live" ? "End browser call" : "Connecting… (allow the microphone)"}
+                  </Button>
+                ) : (
+                  <Button busy={action.busy === "talk"} onClick={() => talk(x.id)}>
+                    <Headset /> Talk in browser
+                  </Button>
+                )}
                 <Button variant="danger" className="ml-auto" disabled={x.blacklisted} busy={action.busy === "blacklist"} onClick={() => blacklist(x.id)}>
                   <Ban /> {x.blacklisted ? "Blacklisted" : "Blacklist"}
                 </Button>

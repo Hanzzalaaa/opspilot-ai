@@ -3,9 +3,11 @@
 import asyncio
 import json
 import logging
+import time
 from decimal import Decimal
 from typing import Any
 
+import jwt
 import websockets
 from sqlalchemy.orm import Session
 
@@ -34,13 +36,47 @@ def start_call(db: Session, lead: Lead) -> str:
     call = Call(lead_id=lead.id)
     db.add(call)
     db.flush()
-    base = s.public_url.rstrip("/")
-    ws = base.replace("https://", "wss://").replace("http://", "ws://") + "/api/voice/stream"
-    twiml = stream_twiml(ws, {"token": make_token(call.id, s.stream_secret), "call": call.id})
-    call.twilio_sid = integrations.phone().place_call(lead.phone, s.twilio_from_number, twiml, f"{base}/api/voice/status")
+    call.twilio_sid = integrations.phone().place_call(lead.phone, s.twilio_from_number, _stream_twiml(call.id, s), f"{s.public_url.rstrip('/')}/api/voice/status")
     audit(db, "ai:voice", "call.placed", "lead", lead.id, call=call.id)
     db.commit()
     return call.id
+
+
+def _stream_twiml(call_id: str, s: Settings) -> str:
+    ws = s.public_url.rstrip("/").replace("https://", "wss://").replace("http://", "ws://") + "/api/voice/stream"
+    return stream_twiml(ws, {"token": make_token(call_id, s.stream_secret), "call": call_id})
+
+
+def start_browser_call(db: Session, lead: Lead, who: str) -> dict[str, str]:
+    """A call the person takes in the dashboard, with the computer's microphone. No phone rings and no number is
+    dialled. Returns the call and a five-minute Twilio token that can do one thing: open that call."""
+    s = get_settings()
+    if not (s.twilio_api_key_sid and s.twilio_api_key_secret and s.twilio_twiml_app_sid):
+        raise NotAuthorised("browser calls need TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET and TWILIO_TWIML_APP_SID")
+    call = Call(lead_id=lead.id, direction="browser")
+    db.add(call)
+    db.flush()
+    at = int(time.time())
+    token = jwt.encode(
+        {
+            "jti": f"{s.twilio_api_key_sid}-{at}", "iss": s.twilio_api_key_sid, "sub": s.twilio_account_sid, "iat": at, "exp": at + 300,
+            "grants": {"identity": f"opspilot-{who}", "voice": {"outgoing": {"application_sid": s.twilio_twiml_app_sid}}},
+        },
+        s.twilio_api_key_secret, algorithm="HS256", headers={"cty": "twilio-fpa;v=1"},
+    )
+    audit(db, who, "call.browser_started", "lead", lead.id, call=call.id)
+    db.commit()
+    return {"call_id": call.id, "token": token}
+
+
+def browser_twiml(db: Session, call_id: str, twilio_sid: str) -> str | None:
+    """Twilio asks what to do with the browser's call: connect it to the agent, once, if we started it."""
+    call = db.get(Call, call_id)
+    if call is None or call.direction != "browser" or call.status != "queued" or call.twilio_sid:
+        return None
+    call.twilio_sid = twilio_sid
+    db.commit()
+    return _stream_twiml(call.id, get_settings())
 
 
 # ------------------------------------------------------------------ the tools GPT-6 Luna may call
@@ -87,7 +123,9 @@ def run_tool(call_id: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
         if name == "book_meeting":
             out = sales.book_meeting(db, lead, args.get("slot"), "voice")
             db.commit()
-            return {"ok": out["booked"], **out}
+            # A link is no use read aloud: the agent says where it went, and the email carries it.
+            heard = {k: v for k, v in out.items() if k not in ("link", "meeting_link")}
+            return {"ok": out["booked"], **heard, **({"say": "It is booked. The invite and the link are in your email."} if out["booked"] else {})}
         if name == "hand_over":
             sales.perform(db, lead, {"next_action": "HUMAN_HANDOFF", "reason": f"On a call: {args.get('reason', '')}"})
             return {"ok": True, "say": "A colleague will follow up shortly."}
@@ -117,6 +155,7 @@ def prompts(s: Settings, lead: Lead) -> tuple[str, str, str]:
         "or two short sentences for the agent to say. search_knowledge before any product answer. qualify_lead "
         "whenever the lead states need, timeline, budget or role. To book: offer_slots, read the times, and only "
         "after the lead agrees to one, book_meeting with that slot. opt_out if they ask not to be contacted. "
+        "Never read a link or a web address aloud; say it has been sent by email. "
         "hand_over for anything else you cannot do. hang_up only after goodbyes."
     )
     opening = f"Hi {first}, this is the AI assistant from {s.company_name}. Do you have a minute?"

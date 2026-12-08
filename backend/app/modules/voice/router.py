@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSocket
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -36,6 +36,34 @@ def outbound(lead_id: str, db: Session = Depends(get_db), who: Principal = Depen
     return {"call_id": call_id}
 
 
+@router.post("/browser/{lead_id}")
+def browser(lead_id: str, db: Session = Depends(get_db), who: Principal = Depends(allow("sales_manager"))):
+    """A sales manager talks to the agent from the dashboard, as the lead would. Voice consent is still required."""
+    lead = db.get(Lead, lead_id)
+    if lead is None:
+        raise HTTPException(404, "no such lead")
+    if not lead.consent_voice or lead.status == "UNSUBSCRIBED":
+        raise HTTPException(403, {"blocked_by": ["no_voice_consent"]})
+    try:
+        return service.start_browser_call(db, lead, who.id)
+    except service.NotAuthorised as e:
+        raise HTTPException(409, str(e)) from e
+
+
+@router.post("/browser-twiml")
+async def browser_twiml(request: Request, db: Session = Depends(get_db)):
+    """Twilio calls this when the dashboard's call connects. The answer joins it to the agent's audio stream."""
+    s = get_settings()
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    url = s.public_url.rstrip("/") + request.url.path
+    if not signature_ok(s.twilio_auth_token, url, form, request.headers.get("X-Twilio-Signature", "")):
+        raise HTTPException(403, "bad signature")
+    twiml = service.browser_twiml(db, form.get("call", ""), form.get("CallSid", ""))
+    if twiml is None:
+        twiml = '<?xml version="1.0" encoding="UTF-8"?><Response><Say>This call is not available.</Say><Hangup/></Response>'
+    return Response(twiml, media_type="application/xml")
+
+
 @router.post("/status")
 async def status(request: Request, db: Session = Depends(get_db)):
     """Twilio's call progress. A call that never connected is closed here; a connected one is closed by its stream."""
@@ -62,7 +90,7 @@ async def stream(ws: WebSocket):
     finally:
         try:
             await ws.close()
-        except RuntimeError:
+        except Exception:  # noqa: BLE001 - the other side has usually hung up already; there is nothing left to close
             pass
 
 
