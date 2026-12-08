@@ -58,3 +58,24 @@ export function useAction() {
   }, []);
   return { busy, run };
 }
+
+/** While `working` is true, fetch again every few seconds: the row the worker is still on fills in by itself. */
+export function useLiveWhile(q: { refresh: () => void }, working: boolean, everyMs = 3000) {
+  const { refresh } = q;
+  useEffect(() => {
+    if (!working) return;
+    const t = window.setInterval(refresh, everyMs);
+    return () => window.clearInterval(t);
+  }, [working, refresh, everyMs]);
+}
+
+/** The value of ?name= in the address when the page opened: how a notification points at one record. */
+export function useLinked(name: string, then: (value: string) => void) {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    const value = new URLSearchParams(window.location.search).get(name);
+    if (value) then(value);
+  }, [name, then]);
+}

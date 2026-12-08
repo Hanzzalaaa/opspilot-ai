@@ -18,7 +18,7 @@ import { useToast } from "@/components/ui/toast";
 import { api, query } from "@/lib/api";
 import { dateTime, day, label, money } from "@/lib/format";
 import type { Candidate, CandidateDetail, Employee, Job } from "@/lib/types";
-import { useAction, useApi } from "@/lib/use-api";
+import { useAction, useApi, useLinked, useLiveWhile } from "@/lib/use-api";
 
 const STATUSES = ["received", "processing", "pending_review", "info_requested", "manual_review", "slots_offered", "interview_scheduled", "hire_pending", "hired", "rejected", "withdrawn"];
 type Tab = "candidates" | "jobs" | "apply" | "onboarding";
@@ -35,6 +35,11 @@ export default function RecruitmentPage() {
   const candidates = useApi<Candidate[]>(`/api/recruitment/candidates${query({ job_id: jobId, status })}`);
   const employees = useApi<Employee[]>(tab === "onboarding" ? "/api/recruitment/employees" : null);
   const detail = useApi<CandidateDetail>(open ? `/api/recruitment/candidates/${open}` : null);
+  // A new application is read by the worker for a few seconds: keep the list and the open record current meanwhile.
+  useLiveWhile(candidates, (candidates.data ?? []).some((c) => c.status === "received" || c.status === "processing"));
+  useLiveWhile(detail, detail.data?.status === "received" || detail.data?.status === "processing");
+  useLinked("candidate", setOpen);
+  useLinked("employee", React.useCallback(() => setTab("onboarding"), []));
   const action = useAction();
 
   const jobTitle = (id: string) => jobs.data?.find((j) => j.id === id)?.title ?? id;

@@ -255,6 +255,7 @@ def request_approval(
         payload=_plain(payload or {}),
     )
     db.add(row)
+    db.flush()  # the id is assigned here; the notification links to it
     notify(db, required_role, module, f"Approval needed: {title}", link=f"/approvals?id={row.id}")
     audit(db, "system", "approval.requested", entity_type, entity_id, kind=kind, role=required_role)
     db.flush()

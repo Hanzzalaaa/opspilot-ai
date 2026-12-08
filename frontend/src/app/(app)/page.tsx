@@ -147,7 +147,15 @@ export default function OverviewPage() {
                   <li key={n.id} className="flex items-start gap-3 border-b border-line px-4 py-2 last:border-b-0">
                     <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", n.read ? "bg-zinc-300" : "bg-accent")} aria-label={n.read ? "Read" : "Unread"} />
                     <div className="min-w-0 flex-1">
-                      <p className={cn("truncate text-[13px]", !n.read && "font-medium")}>{n.title}</p>
+                      <p className={cn("truncate text-[13px]", !n.read && "font-medium")}>
+                        {n.link ? (
+                          <Link href={n.link} className="hover:underline" onClick={() => !n.read && markRead(n.id)}>
+                            {n.title}
+                          </Link>
+                        ) : (
+                          n.title
+                        )}
+                      </p>
                       {n.body ? <p className="truncate text-xs text-muted">{n.body}</p> : null}
                       <p className="num mt-0.5 flex items-center gap-2 text-xs text-muted">
                         <Badge tone="grey">{n.module}</Badge>

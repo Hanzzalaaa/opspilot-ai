@@ -18,7 +18,7 @@ import { useToast } from "@/components/ui/toast";
 import { api, query } from "@/lib/api";
 import { dateTime, label, seconds, usd } from "@/lib/format";
 import type { Call, Json, Lead, LeadDetail, SalesReport } from "@/lib/types";
-import { useAction, useApi } from "@/lib/use-api";
+import { useAction, useApi, useLinked, useLiveWhile } from "@/lib/use-api";
 
 const STATUSES = ["NEW", "RESEARCHED", "OUTREACH_PREPARED", "CONTACTED", "RESPONDED", "QUALIFIED", "MEETING_BOOKED", "HANDED_OFF", "FOLLOW_UP_PENDING", "UNSUBSCRIBED", "MANUAL_REVIEW", "FAILED", "CLOSED"];
 type Tab = "leads" | "add" | "reply" | "reports";
@@ -140,6 +140,10 @@ export default function SalesPage() {
   const daily = useApi<SalesReport>(tab === "reports" ? "/api/sales/reports/daily" : null);
   const weekly = useApi<SalesReport>(tab === "reports" ? "/api/sales/reports/weekly" : null);
   const detail = useApi<LeadDetail>(open ? `/api/sales/leads/${open}` : null);
+  // A new lead is researched and planned by the worker: keep the list and the open lead current until that is done.
+  useLiveWhile(leads, (leads.data ?? []).some((l) => l.status === "NEW" || l.status === "RESEARCHED"));
+  useLiveWhile(detail, detail.data?.status === "NEW" || detail.data?.status === "RESEARCHED");
+  useLinked("lead", setOpen);
   const action = useAction();
 
   function openLead(id: string | null) {
