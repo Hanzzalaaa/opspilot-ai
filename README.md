@@ -33,7 +33,7 @@ make n8n-import           # load the three workflows into n8n
 
 | | |
 | --- | --- |
-| Dashboard | http://localhost:3000 |
+| Dashboard | Builds and runs in Docker. Used in a browser against the live stack: add a lead, upload an invoice, upload a résumé and open the candidate's review, approve an outreach email and reject an invoice exception with a note, and the executions list. **Not used in a browser:** CSV import, simulate reply, payroll and commission actions, knowledge upload, settings, and notification links (not wired) |
 | API and docs | http://localhost:8000/docs |
 | n8n | http://localhost:5678 |
 
