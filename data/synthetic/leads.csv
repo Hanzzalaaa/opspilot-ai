@@ -1,0 +1,4 @@
+name,email,phone,company,website,title,timezone,consent_email,consent_voice
+Farah Example,farah@demo-technologies.example,,Demo Technologies,https://demo-technologies.example,Head of Operations,Europe/London,true,false
+Gus Placeholder,gus@northfield-logistics.example,,Northfield Logistics,https://northfield-logistics.example,COO,America/New_York,true,false
+Hira Sample,hira@no-consent.example,,No Consent Co,,Founder,Asia/Karachi,false,false

@@ -1,0 +1,774 @@
+{
+  "id": "b6c1fb7c958451d5",
+  "name": "OpsPilot 02 - Sales",
+  "nodes": [
+    {
+      "id": "4aef3c29-1ada-5348-9190-e31df2d48b68",
+      "name": "New lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "opspilot/lead",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "a470f199-0723-5358-8bac-b925e4410adc"
+    },
+    {
+      "id": "4cc69bbb-7f84-5479-8c06-48a41642dfcb",
+      "name": "Ingest lead (dedupe, CRM, queue research)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/sales/leads/webhook",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.headers['idempotency-key'] || $json.body.email }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "5f80c1bb-6347-51e5-8cea-ef3ee86f8ef9",
+      "name": "Lead already exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6cbe0374-e7ba-5a0d-a6db-0e6877304a1e",
+              "leftValue": "={{ String($json.duplicate) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "55fdf617-91cb-56a6-80c5-943bf023e6f5",
+      "name": "Duplicate outreach prevented",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -140
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "fbe3c55d-c6f5-58a3-b845-35a07e37f17b",
+      "name": "Research, plan and policy check run on the worker",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        60
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f4643c13-33eb-5fde-8d92-42c4d1c18575",
+      "name": "Give the AI a moment (lead)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "amount": 10,
+        "unit": "seconds"
+      },
+      "webhookId": "c8d18682-c45f-5b92-a981-000bf799fc03"
+    },
+    {
+      "id": "289e243f-eb1b-5c90-be1d-a996167e6313",
+      "name": "Find pending approval (lead)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        60
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/entities/{{ $('Ingest lead (dedupe, CRM, queue research)').item.json.lead_id }}/pending-approval",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "f426a7a7-c8eb-5bc5-8d91-e13af65bd28d",
+      "name": "Approval raised? (lead)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0924211f-a26f-5b60-977b-72f569105e00",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "aed2ed13-a688-5500-b721-ec87aebcbee0",
+      "name": "Register resume address (lead)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/approvals/{{ $json.id }}/resume-url",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ resume_url: $execution.resumeUrl }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "b036ced8-3d0d-5134-9813-c338c1106056",
+      "name": "Wait for the decision (lead)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        60
+      ],
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "options": {}
+      },
+      "webhookId": "2ba19c91-1afc-50ba-9cb7-47fba89a7d1f"
+    },
+    {
+      "id": "a7ec131c-4881-56f2-a1eb-3434af6dc565",
+      "name": "Keep looking? (lead)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "65cb1745-5b68-5bcb-a8e7-af80b8ecbeef",
+              "leftValue": "={{ String($runIndex < 30) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2bdd025d-3a19-5c04-a588-4846be00e29c",
+      "name": "No approval was needed (lead)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "28352474-608a-5bcc-930b-ee672d3f1cc4",
+      "name": "Outreach approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6274574c-087f-5012-8454-c5ee6d04efe7",
+              "leftValue": "={{ $json.body.decision }}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a609d378-b655-5c5e-9fb2-32e4068a0a9d",
+      "name": "Sent by the API after a second policy check",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        -20
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "3cc84d9d-e64e-5121-a484-8a8861406816",
+      "name": "Rejected: lead moved to manual review",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        140
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "7a86c695-5ba9-5746-a75b-2079c935b7cc",
+      "name": "Lead reply received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        360
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "opspilot/lead-reply",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "b4feae52-d688-5143-b2be-c706e41f8d71"
+    },
+    {
+      "id": "f81bc482-9b82-5a87-8d57-39d1f3215c7b",
+      "name": "Classify intent, plan, policy, act",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/sales/inbound",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "17088731-4818-5a54-a6e6-2fb2a1685fd8",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        620
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "318e6ed3-596b-5639-b35d-5d5abed5257e",
+      "name": "Send queued CRM updates",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        620
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/sales/crm/flush",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "89c80643-4a49-581a-9da0-7597eedbd80e",
+      "name": "Every day at 18:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        800
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "69b586f5-30ef-5928-8593-88eba0174a7c",
+      "name": "Every Monday at 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        960
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2cb1301d-5b27-5bc5-b0f2-7852860be7c5",
+      "name": "Daily sales report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        800
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/sales/reports/daily",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "4a39793e-481b-5816-ac47-847cde96e1c6",
+      "name": "Report ready (add an email or Slack node here)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        440,
+        880
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0903b4e1-1b20-5aa6-8848-67d75cea4107",
+      "name": "Weekly sales report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        960
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/sales/reports/weekly",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "New lead": {
+      "main": [
+        [
+          {
+            "node": "Ingest lead (dedupe, CRM, queue research)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ingest lead (dedupe, CRM, queue research)": {
+      "main": [
+        [
+          {
+            "node": "Lead already exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead already exists?": {
+      "main": [
+        [
+          {
+            "node": "Duplicate outreach prevented",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Research, plan and policy check run on the worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research, plan and policy check run on the worker": {
+      "main": [
+        [
+          {
+            "node": "Give the AI a moment (lead)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give the AI a moment (lead)": {
+      "main": [
+        [
+          {
+            "node": "Find pending approval (lead)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find pending approval (lead)": {
+      "main": [
+        [
+          {
+            "node": "Approval raised? (lead)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval raised? (lead)": {
+      "main": [
+        [
+          {
+            "node": "Register resume address (lead)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep looking? (lead)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep looking? (lead)": {
+      "main": [
+        [
+          {
+            "node": "Give the AI a moment (lead)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No approval was needed (lead)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register resume address (lead)": {
+      "main": [
+        [
+          {
+            "node": "Wait for the decision (lead)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for the decision (lead)": {
+      "main": [
+        [
+          {
+            "node": "Outreach approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outreach approved?": {
+      "main": [
+        [
+          {
+            "node": "Sent by the API after a second policy check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected: lead moved to manual review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead reply received": {
+      "main": [
+        [
+          {
+            "node": "Classify intent, plan, policy, act",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Send queued CRM updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day at 18:00": {
+      "main": [
+        [
+          {
+            "node": "Daily sales report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily sales report": {
+      "main": [
+        [
+          {
+            "node": "Report ready (add an email or Slack node here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday at 09:00": {
+      "main": [
+        [
+          {
+            "node": "Weekly sales report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly sales report": {
+      "main": [
+        [
+          {
+            "node": "Report ready (add an email or Slack node here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

@@ -1,0 +1,72 @@
+# The whole product: docker compose up -d --build, then http://localhost:3000 (dashboard), :8000/docs (API), :5678 (n8n).
+x-backend: &backend
+  build: ./backend
+  env_file: .env
+  environment: &backend-env
+    DATABASE_URL: postgresql+psycopg://opspilot:opspilot@postgres:5432/opspilot
+    REDIS_URL: redis://redis:6379/0
+    QDRANT_URL: http://qdrant:6333
+    STORAGE_DIR: /data/storage
+  volumes:
+    - storage:/data/storage
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+    qdrant: { condition: service_started }
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: opspilot, POSTGRES_PASSWORD: opspilot, POSTGRES_DB: opspilot }
+    volumes: [ "pgdata:/var/lib/postgresql/data" ]
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U opspilot" ]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    volumes: [ "qdrant:/qdrant/storage" ]
+
+  api:
+    <<: *backend
+    command: sh -c "alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports: [ "8000:8000" ]
+
+  worker:
+    <<: *backend
+    command: celery -A app.workers.tasks.celery worker --loglevel=info --concurrency=2
+
+  beat:
+    <<: *backend
+    command: celery -A app.workers.tasks.celery beat --loglevel=info --schedule=/tmp/celerybeat-schedule
+
+  n8n:
+    image: n8nio/n8n:latest
+    environment:
+      N8N_HOST: localhost
+      WEBHOOK_URL: http://n8n:5678/            # the address the API calls to resume a waiting workflow
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"     # workflows read OPSPILOT_* below
+      OPSPILOT_API_URL: http://api:8000
+      OPSPILOT_SERVICE_KEY: ${SERVICE_KEY:-dev-service-key}
+      GENERIC_TIMEZONE: ${TIMEZONE:-Asia/Karachi}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - n8n:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+    ports: [ "5678:5678" ]
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args: { NEXT_PUBLIC_API_URL: http://localhost:8000 }
+    ports: [ "3000:3000" ]
+    depends_on: [ api ]
+    restart: unless-stopped
+
+volumes: { pgdata: {}, qdrant: {}, n8n: {}, storage: {} }

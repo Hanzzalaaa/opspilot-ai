@@ -1,0 +1,964 @@
+{
+  "id": "1e496496f4965a0e",
+  "name": "OpsPilot 03 - Finance and Payroll",
+  "nodes": [
+    {
+      "id": "b0befe03-24fb-5e00-a1d4-bd25b4a35f49",
+      "name": "Invoice file received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "opspilot/invoice",
+        "responseMode": "onReceived",
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "webhookId": "343858e6-5d1e-575f-a156-eabb80e57f77"
+    },
+    {
+      "id": "7b9e274c-0c7a-540c-909e-fa8d5de8a03d",
+      "name": "Store invoice and queue extraction",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/finance/invoices",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.headers['idempotency-key'] || $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "c1669510-ab00-54f3-a85d-1ef5c5d8c715",
+      "name": "Give the AI a moment (invoice)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "amount": 10,
+        "unit": "seconds"
+      },
+      "webhookId": "d58635ac-bdd8-5d9a-930c-85b364b2fe3a"
+    },
+    {
+      "id": "7dc9b444-f855-5115-b6bd-6ddf77ffe905",
+      "name": "Find pending approval (invoice)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/entities/{{ $('Store invoice and queue extraction').item.json.invoice_id }}/pending-approval",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "c3605a5e-e9de-5003-baf0-3bf912805d4c",
+      "name": "Approval raised? (invoice)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3148eb59-ede1-5958-8772-1e6bc0453e8e",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "40e9f4cd-8f78-561d-b105-90b4234345b1",
+      "name": "Register resume address (invoice)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/approvals/{{ $json.id }}/resume-url",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ resume_url: $execution.resumeUrl }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "e5b6729c-3219-519b-951f-355a82b57fd2",
+      "name": "Wait for the decision (invoice)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "options": {}
+      },
+      "webhookId": "5db2234d-7e3b-5e28-bdd4-2fa186168988"
+    },
+    {
+      "id": "5c6c68d2-2d4e-5a33-9b02-bc2f7b639444",
+      "name": "Keep looking? (invoice)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        180
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "446a6aba-a1c2-5233-951d-3aa07d4e80fc",
+              "leftValue": "={{ String($runIndex < 30) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "39ec8df6-b9bb-5064-8b63-9fe9f384f862",
+      "name": "No approval was needed (invoice)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "dd90954b-3dbf-54c5-8fec-a79ead12d8fc",
+      "name": "Approved by the finance manager?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d3939ef6-f6f3-5512-b445-dc326e291b14",
+              "leftValue": "={{ $json.body.decision }}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e342d9b9-0a3e-5285-b9d0-6b8fcd09dcac",
+      "name": "Approved record: included in exports",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -80
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6c6c82df-09b4-5d54-9d46-5f8573ff645f",
+      "name": "Rejected: excluded from every export",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        80
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "967a072e-47b8-5ec9-ad06-1d15798ceff9",
+      "name": "First day of the month, 06:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        360
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "monthsInterval": 1,
+              "triggerAtDayOfMonth": 1,
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8b4498f9-f6b9-57db-921f-a6d4e5259b86",
+      "name": "Sync closed deals from the CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/finance/deals/sync",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "f557dd1e-208c-532d-abb8-1163c4f0acad",
+      "name": "Calculate commissions (versioned rules)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/finance/commissions/calculate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ period: $now.minus({ months: 1 }).toFormat('yyyy-MM') }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "b8f52021-d8f6-53a0-8a36-6a330ce2843b",
+      "name": "Run payroll (deterministic engine)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/finance/payroll/runs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ period: $now.minus({ months: 1 }).toFormat('yyyy-MM') }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "7791a4d0-bfbd-5f76-899c-a4e02dc0b8f2",
+      "name": "Give the AI a moment (payroll)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        360
+      ],
+      "parameters": {
+        "amount": 10,
+        "unit": "seconds"
+      },
+      "webhookId": "0ca87da2-b126-596c-9861-aa01ddd652d1"
+    },
+    {
+      "id": "17642c14-ef24-5667-b5e1-3ad986b7631f",
+      "name": "Find pending approval (payroll)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        360
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/entities/{{ $('Run payroll (deterministic engine)').item.json.id }}/pending-approval",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "086f90d5-21ad-5941-a983-b806bc9731c2",
+      "name": "Approval raised? (payroll)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        360
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "336a052c-8624-52ce-b856-d77719dd1b78",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "33a835a1-ae8b-5f88-985a-4343c9ae775f",
+      "name": "Register resume address (payroll)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/approvals/{{ $json.id }}/resume-url",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ resume_url: $execution.resumeUrl }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "0f93e289-17a9-5cc9-af2e-620969999ab9",
+      "name": "Wait for the decision (payroll)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        360
+      ],
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "options": {}
+      },
+      "webhookId": "a75fd88b-2768-5706-89ae-eae768ffe2d3"
+    },
+    {
+      "id": "2d27bb45-a0da-5d00-9290-d3a33237336d",
+      "name": "Keep looking? (payroll)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        540
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d7a140bd-3c87-55c5-9153-95bfd282845a",
+              "leftValue": "={{ String($runIndex < 30) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2ad15404-a903-5673-8e03-b914b7ed1c5f",
+      "name": "No approval was needed (payroll)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        540
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "b4ddded2-8107-5d55-b06f-8cc528232aa4",
+      "name": "Payroll approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        360
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f7c675f4-26b7-5278-b158-0539a6f57977",
+              "leftValue": "={{ $json.body.decision }}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e38503d4-aee7-5859-8eba-68a75e32aa0e",
+      "name": "Approved: export from the dashboard (CSV or Google Sheets). No payment is made.",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        280
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "23e69979-a417-553d-8f37-1c08c8161aba",
+      "name": "Rejected: fix the inputs and run payroll again",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        440
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e1f3feaa-27ff-507e-8191-3e7ff702087a",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        660
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cb9fd0b4-0446-5c6a-8121-fb72284898db",
+      "name": "Raise finance reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        660
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/finance/reminders/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Invoice file received": {
+      "main": [
+        [
+          {
+            "node": "Store invoice and queue extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store invoice and queue extraction": {
+      "main": [
+        [
+          {
+            "node": "Give the AI a moment (invoice)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give the AI a moment (invoice)": {
+      "main": [
+        [
+          {
+            "node": "Find pending approval (invoice)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find pending approval (invoice)": {
+      "main": [
+        [
+          {
+            "node": "Approval raised? (invoice)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval raised? (invoice)": {
+      "main": [
+        [
+          {
+            "node": "Register resume address (invoice)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep looking? (invoice)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep looking? (invoice)": {
+      "main": [
+        [
+          {
+            "node": "Give the AI a moment (invoice)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No approval was needed (invoice)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register resume address (invoice)": {
+      "main": [
+        [
+          {
+            "node": "Wait for the decision (invoice)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for the decision (invoice)": {
+      "main": [
+        [
+          {
+            "node": "Approved by the finance manager?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved by the finance manager?": {
+      "main": [
+        [
+          {
+            "node": "Approved record: included in exports",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected: excluded from every export",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First day of the month, 06:00": {
+      "main": [
+        [
+          {
+            "node": "Sync closed deals from the CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync closed deals from the CRM": {
+      "main": [
+        [
+          {
+            "node": "Calculate commissions (versioned rules)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate commissions (versioned rules)": {
+      "main": [
+        [
+          {
+            "node": "Run payroll (deterministic engine)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run payroll (deterministic engine)": {
+      "main": [
+        [
+          {
+            "node": "Give the AI a moment (payroll)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give the AI a moment (payroll)": {
+      "main": [
+        [
+          {
+            "node": "Find pending approval (payroll)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find pending approval (payroll)": {
+      "main": [
+        [
+          {
+            "node": "Approval raised? (payroll)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval raised? (payroll)": {
+      "main": [
+        [
+          {
+            "node": "Register resume address (payroll)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep looking? (payroll)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep looking? (payroll)": {
+      "main": [
+        [
+          {
+            "node": "Give the AI a moment (payroll)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No approval was needed (payroll)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register resume address (payroll)": {
+      "main": [
+        [
+          {
+            "node": "Wait for the decision (payroll)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for the decision (payroll)": {
+      "main": [
+        [
+          {
+            "node": "Payroll approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payroll approved?": {
+      "main": [
+        [
+          {
+            "node": "Approved: export from the dashboard (CSV or Google Sheets). No payment is made.",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected: fix the inputs and run payroll again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Raise finance reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

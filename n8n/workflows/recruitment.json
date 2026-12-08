@@ -1,0 +1,711 @@
+{
+  "id": "38b16282bb6e5a13",
+  "name": "OpsPilot 01 - Recruitment",
+  "nodes": [
+    {
+      "id": "277cad7f-bd4b-5715-864f-8f0071e3f651",
+      "name": "Application received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "opspilot/application",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "b7d9673b-fa2e-50e3-9d5d-e948a2d50703"
+    },
+    {
+      "id": "11626bae-7b53-5652-98b1-1dd54d13ba52",
+      "name": "Create candidate (validate, dedupe, store, acknowledge)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/recruitment/applications/webhook",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.body.message_id || $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "8865bb9e-4d4a-58eb-b2a4-2bd9ce7b54bc",
+      "name": "Duplicate application?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e295668e-0774-5fc6-9a1d-c8ce33c2d44a",
+              "leftValue": "={{ String($json.duplicate) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8d578316-21d1-5d62-9c99-749bb9b86c14",
+      "name": "Existing record found: stop",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -140
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6726e1a0-2e74-5716-adfd-9069917a901a",
+      "name": "New candidate: AI extraction and review run on the worker",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        60
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "4980860b-df17-5817-9fb1-05b052d2eb16",
+      "name": "Give the AI a moment (candidate)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "amount": 10,
+        "unit": "seconds"
+      },
+      "webhookId": "79a16967-467c-5060-bce2-a4be1ccc1e12"
+    },
+    {
+      "id": "100e5506-a1f6-54ed-902e-c87cd916bfcf",
+      "name": "Find pending approval (candidate)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        60
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/entities/{{ $('Create candidate (validate, dedupe, store, acknowledge)').item.json.candidate_id }}/pending-approval",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "8a2ef4d1-be9a-5d1f-8de0-b2194dc6108f",
+      "name": "Approval raised? (candidate)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8a28296e-fbe1-58d0-bd83-d0f7c4a91d0a",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "102bea63-2c10-5034-b5c2-b74db551a3bb",
+      "name": "Register resume address (candidate)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/approvals/{{ $json.id }}/resume-url",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ resume_url: $execution.resumeUrl }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "1ba06486-e4a0-5198-ab12-145b6387f636",
+      "name": "Wait for the decision (candidate)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        60
+      ],
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "options": {}
+      },
+      "webhookId": "ab3f8ec5-0fea-5fde-89e9-05282907ea6a"
+    },
+    {
+      "id": "87bd915a-5ddd-5100-95dd-18e81134fab6",
+      "name": "Keep looking? (candidate)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ce96d361-56ad-5b61-b0be-5e994a63debd",
+              "leftValue": "={{ String($runIndex < 30) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8526a906-d435-592e-96c1-5db76a0a21c6",
+      "name": "No approval was needed (candidate)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ef12c4f0-a916-57e2-84d3-cf5e5afb4c00",
+      "name": "Interview approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0d6301c4-288e-5a2a-8df6-fd38daa09c07",
+              "leftValue": "={{ $json.body.decision }}",
+              "rightValue": "approve_interview",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "06887f09-a7d1-5ab4-9400-fe2de17db0df",
+      "name": "Slots emailed by the API; the candidate's reply comes in below",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        -20
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a39e8397-bc7f-59aa-81cd-fde4cac9a65d",
+      "name": "Information requested, manual review, or rejected by the recruiter",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        140
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6adc57d5-3d1a-5bcd-9450-5c00f3b8c1f9",
+      "name": "Candidate email received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        360
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "opspilot/candidate-email",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "ab576bb9-386a-5985-870e-7c26cb250180"
+    },
+    {
+      "id": "7794530e-aa80-5017-a12f-e9ce771b6380",
+      "name": "Gmail: new candidate email (attach a credential, then enable)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        520
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": true,
+        "filters": {
+          "labelIds": [
+            "INBOX"
+          ]
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "a3f3b499-b38e-5341-8aab-ebd79f18ab16",
+      "name": "Shape Gmail message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        520
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "body",
+              "type": "object",
+              "value": "={{ { from: ($json.From || '').replace(/.*<|>.*/g, ''), subject: $json.Subject, body: $json.snippet, message_id: $json.id } }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2957c4b8-6230-50e0-9934-cda0da6a1442",
+      "name": "Classify intent and act",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPSPILOT_API_URL }}/api/recruitment/inbound-email",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Key",
+              "value": "={{ $env.OPSPILOT_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "ffeb91e4-c96b-5f69-b7a7-d6f085887849",
+      "name": "Needs a person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        360
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "574c108e-c96e-5b3a-9285-7d9cf05f4c45",
+              "leftValue": "={{ String($json.handoff) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c4f1ca13-a398-5313-9f1d-3c15803d8667",
+      "name": "Recruiter notified in the dashboard",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c1461b4c-562e-56f7-9444-a86a132c6c97",
+      "name": "Handled automatically",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        440
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Application received": {
+      "main": [
+        [
+          {
+            "node": "Create candidate (validate, dedupe, store, acknowledge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create candidate (validate, dedupe, store, acknowledge)": {
+      "main": [
+        [
+          {
+            "node": "Duplicate application?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate application?": {
+      "main": [
+        [
+          {
+            "node": "Existing record found: stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "New candidate: AI extraction and review run on the worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New candidate: AI extraction and review run on the worker": {
+      "main": [
+        [
+          {
+            "node": "Give the AI a moment (candidate)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give the AI a moment (candidate)": {
+      "main": [
+        [
+          {
+            "node": "Find pending approval (candidate)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find pending approval (candidate)": {
+      "main": [
+        [
+          {
+            "node": "Approval raised? (candidate)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval raised? (candidate)": {
+      "main": [
+        [
+          {
+            "node": "Register resume address (candidate)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep looking? (candidate)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep looking? (candidate)": {
+      "main": [
+        [
+          {
+            "node": "Give the AI a moment (candidate)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No approval was needed (candidate)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register resume address (candidate)": {
+      "main": [
+        [
+          {
+            "node": "Wait for the decision (candidate)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for the decision (candidate)": {
+      "main": [
+        [
+          {
+            "node": "Interview approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interview approved?": {
+      "main": [
+        [
+          {
+            "node": "Slots emailed by the API; the candidate's reply comes in below",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Information requested, manual review, or rejected by the recruiter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidate email received": {
+      "main": [
+        [
+          {
+            "node": "Classify intent and act",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify intent and act": {
+      "main": [
+        [
+          {
+            "node": "Needs a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: new candidate email (attach a credential, then enable)": {
+      "main": [
+        [
+          {
+            "node": "Shape Gmail message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape Gmail message": {
+      "main": [
+        [
+          {
+            "node": "Classify intent and act",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs a person?": {
+      "main": [
+        [
+          {
+            "node": "Recruiter notified in the dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handled automatically",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
